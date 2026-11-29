@@ -15,8 +15,8 @@
             </div>
             <div class="header-actions">
                 <div class="status">
-                    <div class="status-dot"></div>
-                    <span>Lyssnar</span>
+                    <div class="status-dot{% if not signal_enabled %} signal-off{% endif %}"></div>
+                    <span>{{ "Lyssnar" if signal_enabled else "Utan Signal" }}</span>
                 </div>
                 <button class="btn btn-danger" onclick="shutdownApp()" title="Stäng av Oden">
                     ⏻ Stäng av
