@@ -116,6 +116,11 @@ class SignalConnectApiTest(AioHTTPTestCase):
             p.stop()
         self.tmp.cleanup()
 
+    async def test_header_shows_signal_off(self):
+        text = await (await self.client.get("/")).text()
+        self.assertIn("<span>Utan Signal</span>", text)
+        self.assertNotIn("<span>Lyssnar</span>", text)
+
     async def test_status_lists_existing_accounts(self):
         data = await (await self.client.get("/api/signal/connect/status?accounts=1")).json()
         self.assertFalse(data["signal_enabled"])

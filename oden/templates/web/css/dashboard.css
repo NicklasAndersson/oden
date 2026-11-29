@@ -39,6 +39,9 @@ h1 {
     background: var(--color-success);
     animation: pulse 2s infinite;
 }
+.status-dot.signal-off {
+    background: var(--color-warning);
+}
 @keyframes pulse {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.5; }

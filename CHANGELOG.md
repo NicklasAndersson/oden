@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Statusen i sidhuvudet.** Utan Signal visas "Utan Signal" med gul prick i stället för "Lyssnar" med grön (#308).
+
 ## [4.3.0] - 2026-11-23
 
 ### Security
