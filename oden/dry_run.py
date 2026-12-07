@@ -79,10 +79,8 @@ def publish_to_tak() -> bool:
 
 
 def _fresh_pipelines() -> dict[str, Any]:
-    from oden.pipelines.fors import ForsPipeline
+    from oden.pipelines.builtin import ForsPipeline, ScrimPipeline, SevenSPipeline
     from oden.pipelines.pedars import PedarsPipeline
-    from oden.pipelines.scrim import ScrimPipeline
-    from oden.pipelines.seven_s import SevenSPipeline
 
     return {p.name: p for p in (SevenSPipeline(), ForsPipeline(), PedarsPipeline(), ScrimPipeline())}
 

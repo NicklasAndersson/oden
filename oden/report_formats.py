@@ -1,6 +1,7 @@
 """Rapportformat as settings: report formats defined in the GUI, not in code.
 
-The built-in pipelines (7S, FORS, PEDARS, SCRIM) have hand-written parsers.
+The built-in 7S, FORS and SCRIM steps (pipelines/builtin.py) run on the starters
+below plus a few rules of their own; PEDARS has a hand-written parser.
 A format defined here is data: which header lines select it, which labelled
 fields and which sections it has, which are required, which field is the TNR,
 and optionally a Jinja template for the note body. Each format becomes a step
@@ -40,6 +41,8 @@ from oden import config as cfg
 from oden.pipelines.structured_report import (
     StructuredReportContext,
     StructuredReportPipeline,
+    _extract_location,
+    _link_remaining_plates,
     build_base_frontmatter,
     iter_nonempty_lines,
     normalize_label,
@@ -241,8 +244,12 @@ def matches_header(fmt: dict[str, Any], message_text: str | None) -> bool:
     return False
 
 
-def parse(fmt: dict[str, Any], message_text: str) -> dict[str, Any]:
-    """``{"fields", "sections", "other", "missing"}``; never raises on content."""
+def parse(fmt: dict[str, Any], message_text: str, section_fields: dict[str, set[str]] | None = None) -> dict[str, Any]:
+    """``{"fields", "sections", "other", "missing"}``; never raises on content.
+
+    With ``section_fields`` (the built-ins) a label inside a section is only a
+    field if listed for that section; otherwise the line is the section's text.
+    """
     lines = iter_nonempty_lines(message_text or "")
     field_of = _lookup(fmt["fields"])
     section_of = _lookup(fmt["sections"])
@@ -263,7 +270,9 @@ def parse(fmt: dict[str, Any], message_text: str) -> dict[str, Any]:
         if ":" in line:
             label, value = line.split(":", 1)
             key = normalize_label(label)
-            if key in field_of:
+            if key in field_of and (
+                section_fields is None or current is None or field_of[key] in section_fields.get(current, ())
+            ):
                 fields[field_of[key]] = value.strip()
                 continue
             if key in section_of:
@@ -287,10 +296,8 @@ def parse(fmt: dict[str, Any], message_text: str) -> dict[str, Any]:
 
 def _mgrs_coords(value: str) -> tuple[str, str] | None:
     """``("59.33400", "18.06000")`` from an MGRS value (``"<MGRS>, <plats>"`` works too)."""
-    from oden.pipelines.seven_s import _mgrs_to_latlon
-
-    coords = _mgrs_to_latlon(value.split(",", 1)[0])
-    return (f"{coords[0]:.5f}", f"{coords[1]:.5f}") if coords else None
+    _, lat, lon = _extract_location(value)
+    return (f"{lat:.5f}", f"{lon:.5f}") if lat is not None else None
 
 
 def _mgrs_extra(value: str) -> list[str]:
@@ -313,8 +320,6 @@ def _plate(value: Any) -> str:
 
 
 def _link_plates(value: Any) -> str:
-    from oden.pipelines.seven_s import _link_remaining_plates
-
     return _link_remaining_plates(str(value or ""))
 
 
@@ -427,8 +432,10 @@ class FormatReportPipeline(StructuredReportPipeline):
         raw_message: str,
     ) -> str:
         lat = lon = None
+        place = ""
         for field in self.format["fields"]:
             if field["type"] == "mgrs" and values.get(field["key"]):
+                place = place or _extract_location(values[field["key"]])[0]
                 coords = _mgrs_coords(values[field["key"]])
                 if coords:
                     lat, lon = coords
@@ -451,6 +458,7 @@ class FormatReportPipeline(StructuredReportPipeline):
             sender_id=context.source_id,
             lat=lat,
             lon=lon,
+            place=place,
             group=context.group_title,
             message=raw_message,
         )
@@ -488,7 +496,7 @@ location: {{ (lat ~ "," ~ lon) | yaml }}
 
 _TEMPLATE_7S = (
     _BASE_FRONTMATTER
-    + """plats: {{ fields.stalle | yaml }}
+    + """plats: {{ place | yaml }}
 """
     + _COORDS
     + """sagesman: {{ fields.sagesman | upper }}
@@ -606,7 +614,7 @@ SLUT!"""
 
 _TEMPLATE_SCRIM = (
     _BASE_FRONTMATTER
-    + """{% if fields.stalle %}plats: {{ fields.stalle | yaml }}
+    + """{% if place %}plats: {{ place | yaml }}
 {% endif %}"""
     + _COORDS
     + """{% if fields.registrering | plate %}regnr: {{ fields.registrering | plate | yaml }}

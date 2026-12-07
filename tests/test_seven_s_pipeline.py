@@ -6,12 +6,11 @@ from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
 from oden import config as cfg
-from oden.pipelines.seven_s import (
-    SevenSPipeline,
-    _extract_location,
-    is_7s_message,
-    parse_7s_report,
-)
+from oden.pipelines.builtin import SevenSPipeline
+from oden.pipelines.structured_report import _extract_location
+
+is_7s_message = SevenSPipeline().matches_message
+parse_7s_report = SevenSPipeline().parse_report
 
 _TIMESTAMP = int(datetime.datetime(2026, 6, 22, 19, 31, 5, tzinfo=cfg.TIMEZONE).timestamp() * 1000)
 _SERVER_RECEIVED_TIMESTAMP = int(datetime.datetime(2026, 6, 22, 19, 31, 9, tzinfo=cfg.TIMEZONE).timestamp() * 1000)
@@ -159,6 +158,11 @@ class TestSevenSPipelineHelpers(unittest.TestCase):
         self.assertEqual(fields["handelse"], "Kajak paddlade till Åland")
         self.assertEqual(fields["sagesman"], "IUW 678")
 
+    def test_empty_handelse_without_the_four_s_fields_is_refused(self):
+        text = "7S RAPPORT\nTill: A\nFrån: B\nTNR: 220932\nStund: 220930\nStälle: x\nHändelse:\nSagesman: AQ\n"
+        with self.assertRaisesRegex(ValueError, "slag, styrka"):
+            parse_7s_report(text)
+
     def test_parse_7s_report_missing_required_raises(self):
         text = "7S RAPPORT\nTill: A\n"
         with self.assertRaises(ValueError):
@@ -173,7 +177,7 @@ class TestSevenSPipelineHelpers(unittest.TestCase):
             self.assertEqual(plats, stalle.strip())
         self.assertEqual(_extract_location("Långkärrsvägen 3"), ("Långkärrsvägen 3", None, None))
 
-    @patch("oden.pipelines.seven_s._mgrs_to_latlon", return_value=None)
+    @patch("oden.pipelines.structured_report._mgrs_to_latlon", return_value=None)
     def test_extract_location_keeps_full_stalle_when_mgrs_unavailable(self, _mock_mgrs_to_latlon):
         stalle = "34VCM 79349 26095, Långkärrsvägen"
         plats, lat, lon = _extract_location(stalle)
@@ -345,7 +349,7 @@ class TestSevenSPipelineRun(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("**Symbol:**", content)
 
     @patch("oden.pipelines.structured_report.get_app_state")
-    @patch("oden.pipelines.seven_s._mgrs_to_latlon", return_value=None)
+    @patch("oden.pipelines.structured_report._mgrs_to_latlon", return_value=None)
     async def test_run_keeps_full_stalle_and_omits_coordinates_when_mgrs_unavailable(
         self,
         _mock_mgrs_to_latlon,
@@ -494,7 +498,7 @@ class TestSevenSPipelineRun(unittest.IsolatedAsyncioTestCase):
             patch("oden.config.GROUP_SPLIT_ENABLED", False),
         ):
             pipeline = SevenSPipeline()
-            with self.assertLogs("oden.pipelines.seven_s", level="WARNING") as captured_logs:
+            with self.assertLogs("oden.pipelines.builtin", level="WARNING") as captured_logs:
                 handled = await pipeline.run(
                     msg_data=_make_msg_data(sagesman="2A GRUPP"),
                     reader=AsyncMock(),

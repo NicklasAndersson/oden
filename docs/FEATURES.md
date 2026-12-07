@@ -44,7 +44,7 @@ Oden tar emot Signal-meddelanden via `signal-cli` och sparar dem som Markdown-fi
 - **`config.py` / `config_db.py`** — Konfiguration via SQLite-databas (`config.db`). Exponerar konstanter som `VAULT_PATH`, `SIGNAL_NUMBER`, `TIMEZONE` och DB-first/pipeline-inställningar.
 - **`app_state.py`** — Singleton med delat tillstånd. Central JSON-RPC-dispatcher: `send_jsonrpc()` registrerar Futures per request-id, `dispatch_line()` dirigerar svar och notifikationer.
 - **`signal_listener.py` / `pipeline_orchestrator.py`** — DB-first ingest: råmeddelanden sparas först i SQLite, därefter körs aktiva pipelines i ordning.
-- **`pipelines/`** — `generic_template` kapslar in nuvarande generiska beteende och `seven_s.py` hanterar 7S RAPPORT som specialfall enligt separat format-spec.
+- **`pipelines/`** — `generic_template` kapslar in nuvarande generiska beteende och `builtin.py` hanterar 7S, FORS och SCRIM enligt separat format-spec.
 - **`messages_db.py` / `pipelines_db.py`** — Lagrar råmeddelanden, pipeline-runs och pipeline-events för revision och reprocess.
 - **`web_server.py` / `web_handlers/`** — aiohttp-baserat webbgränssnitt (dashboard). Kontohantering via `account_handlers.py`.
 - **`template_loader.py`** — Jinja2-mallmotor med LRU-cache och sandboxed rendering.

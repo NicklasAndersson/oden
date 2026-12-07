@@ -8,8 +8,7 @@ claim is worth keeping. Replace these with a real capture when one is available.
 
 import unittest
 
-from oden.pipelines.seven_s import _link_remaining_plates
-from oden.pipelines.structured_report import iter_nonempty_lines
+from oden.pipelines.structured_report import _link_remaining_plates, iter_nonempty_lines
 from oden.tak.cot import cot_to_inbound
 from oden.tak.scrim import canonical_plate, is_scrim_report, to_scrim_message
 

@@ -11,7 +11,7 @@ from unittest.mock import patch
 from oden.config_db import init_db
 from oden.messages_db import STATUS_PROCESSED, create_raw_message, get_message_detail
 from oden.pipeline_orchestrator import PipelineOrchestrator
-from oden.pipelines.seven_s import is_7s_message
+from oden.pipelines.builtin import SevenSPipeline
 from oden.tak.cot import cot_to_inbound
 from oden.tak.listener import (
     _SEEN_CAP,
@@ -30,6 +30,8 @@ from oden.tak.listener import (
     run_tak_listener,
     save_seen,
 )
+
+is_7s_message = SevenSPipeline().matches_message
 
 
 def _cot(

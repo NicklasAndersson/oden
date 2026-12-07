@@ -22,10 +22,8 @@ from oden.messages_db import (
     get_message_detail,
     update_message_status,
 )
-from oden.pipelines.fors import ForsPipeline
+from oden.pipelines.builtin import ForsPipeline, ScrimPipeline, SevenSPipeline
 from oden.pipelines.pedars import PedarsPipeline
-from oden.pipelines.scrim import ScrimPipeline
-from oden.pipelines.seven_s import SevenSPipeline
 from oden.pipelines.tak_publish import TakPublishPipeline
 from oden.pipelines.tak_text import TakTextPipeline
 from oden.pipelines_db import (

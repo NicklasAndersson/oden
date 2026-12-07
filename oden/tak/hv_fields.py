@@ -22,7 +22,7 @@ import re
 from collections.abc import Iterable, Sequence
 
 from oden import config as cfg
-from oden.pipelines.seven_s import _mgrs_to_latlon
+from oden.pipelines.structured_report import _mgrs_to_latlon
 from oden.tak.cot import InboundCot, distance_m, latlon_to_mgrs
 
 # index -> Swedish month abbreviation, the reverse of structured_report._SWEDISH_MONTHS
@@ -127,7 +127,7 @@ def tnr_and_stund(parsed: _dt.datetime) -> tuple[str, str]:
 def stalle(cot: InboundCot, position: str) -> str:
     """``Ställe`` from the form's position text and the CoT point.
 
-    ``seven_s._extract_location`` reads coordinates from a bare MGRS or from
+    ``structured_report._extract_location`` reads coordinates from a bare MGRS or from
     ``"<MGRS>, <place>"``, so the grid always comes first and in compact form.
     """
     compact = "".join(position.split()).upper()
