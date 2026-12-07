@@ -59,7 +59,7 @@ _NO_PLATE = {"", "-", "--", "---", "–", "—", "?", "??", "N/A", "NA", "SAKNAS
 
 # A plate is wrapped in [[…]] unconditionally rather than by regex match, so the
 # value has to be reduced to characters that cannot break out of a wikilink —
-# "[", "]", "|", "#", "^" and newlines all would. seven_s._link_remaining_plates
+# "[", "]", "|", "#", "^" and newlines all would. structured_report._link_remaining_plates
 # never needed this because it only ever wraps its own regex matches.
 _PLATE_STRIP = re.compile(r"[^0-9A-ZÅÄÖ-]+")
 _MAX_PLATE_LEN = 16
@@ -74,7 +74,7 @@ def canonical_plate(raw: str) -> str | None:
     """A registration reduced to the form the vault links on, or None if it is not one.
 
     Upper-case and unspaced, so ``PHS 331`` becomes ``PHS331`` — byte-identical to
-    what :func:`oden.pipelines.seven_s._link_remaining_plates` emits for the same
+    what :func:`oden.pipelines.structured_report._link_remaining_plates` emits for the same
     plate seen in a 7S, which is what makes both reports resolve to one entity.
 
     Hyphens and the Swedish vowels are kept: foreign plates carry them, and

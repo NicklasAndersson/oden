@@ -17,6 +17,7 @@ from typing import Any
 from oden import config as cfg
 from oden.app_state import get_app_state
 from oden.attachment_handler import save_attachments
+from oden.dependency_diagnostics import _get_mgrs_converter
 from oden.formatting import format_sender_display, resolve_output_dir
 from oden.routing import step_settings
 
@@ -127,6 +128,64 @@ def parse_labeled_fields(
         raise ValueError(f"{error_prefix} missing required fields: {', '.join(missing)}")
 
     return fields
+
+
+_PLATE_ALPHABET = "ABCDEFGHJKLMNPRSTUWXYZ"
+_FULL_PLATE_RE = re.compile(rf"\b([{_PLATE_ALPHABET}]{{3}}[0-9]{{2}}[0-9{_PLATE_ALPHABET}])\b", re.IGNORECASE)
+_PARTIAL_PLATE_RE = re.compile(r"\b(?=[A-Z0-9.]*\.)([A-Z.]{3}[0-9.]{2}[0-9A-Z.])\b", re.IGNORECASE)
+
+
+def _mgrs_to_latlon(mgrs_str: str) -> tuple[float, float] | None:
+    converter = _get_mgrs_converter()
+    if converter is None:
+        return None
+
+    try:
+        # "34V CL 3939 8179" (ATAK), "34VCL 39390 81789", tabs/nbsp — any spacing goes
+        lat, lon = converter("".join(mgrs_str.split()).upper())
+        return float(lat), float(lon)
+    except Exception as exc:
+        logger.debug("Failed to convert MGRS %r to coordinates: %s", mgrs_str, exc)
+        return None
+
+
+def _extract_location(stalle: str) -> tuple[str, float | None, float | None]:
+    """Extract place text and optional decimal coordinates from Ställe.
+
+    ``"<MGRS>, <place>"`` gives place + coordinates; a bare ``"<MGRS>"`` gives
+    coordinates with the grid itself as place text.
+    """
+    if "," not in stalle:
+        coords = _mgrs_to_latlon(stalle)
+        return (stalle.strip(), *coords) if coords else (stalle.strip(), None, None)
+
+    parts = stalle.split(",", 1)
+    mgrs_str = parts[0].strip()
+    address = parts[1].strip() if len(parts) > 1 else ""
+
+    coords = _mgrs_to_latlon(mgrs_str)
+    if coords is None:
+        return stalle.strip(), None, None
+
+    lat, lon = coords
+    return address or stalle.strip(), lat, lon
+
+
+def _link_remaining_plates(text: str) -> str:
+    def wrap(match: re.Match[str]) -> str:
+        return f"[[{match.group(1).upper()}]]"
+
+    linked_segments: list[str] = []
+    for segment in re.split(r"(\[\[[^\]]+\]\])", text):
+        if not segment or segment.startswith("[["):
+            linked_segments.append(segment)
+            continue
+
+        segment = _FULL_PLATE_RE.sub(wrap, segment)
+        segment = _PARTIAL_PLATE_RE.sub(wrap, segment)
+        linked_segments.append(segment)
+
+    return "".join(linked_segments)
 
 
 def resolve_report_datetime(

@@ -45,6 +45,7 @@ TEMPLATE_VARIABLES = {
     "sender_number": "Avsändarens nummer",
     "sender_id": "Avsändarens id (Signal-uuid eller TAK-enhet)",
     "lat / lon": "Koordinater från första fältet av typen MGRS (tomma om inget)",
+    "place": "Platstexten i första MGRS-fältet (”<MGRS>, plats” ger platsen)",
     "| yaml": "Filter: citerar ett värde för frontmatter, t.ex. {{ fields.till | yaml }}",
     "| plate": "Filter: registreringsnumret i kanonisk form (tomt om det inte är ett)",
     "| link_plates": "Filter: gör registreringsnummer i texten till [[länkar]]",

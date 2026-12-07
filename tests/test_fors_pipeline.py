@@ -5,7 +5,10 @@ from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
 from oden import config as cfg
-from oden.pipelines.fors import ForsPipeline, is_fors_message, parse_fors_report
+from oden.pipelines.builtin import ForsPipeline
+
+is_fors_message = ForsPipeline().matches_message
+parse_fors_report = ForsPipeline().parse_report
 
 _TIMESTAMP = int(datetime.datetime(2026, 6, 24, 15, 31, 5, tzinfo=cfg.TIMEZONE).timestamp() * 1000)
 _SERVER_RECEIVED_TIMESTAMP = int(datetime.datetime(2026, 6, 24, 15, 31, 9, tzinfo=cfg.TIMEZONE).timestamp() * 1000)
@@ -62,6 +65,13 @@ class TestForsPipelineHelpers(unittest.TestCase):
         self.assertEqual(fields["pagaende"], "Svinar")
         self.assertEqual(fields["planerad"], "Gå på march")
         self.assertEqual(fields["slutsatser"], "Striden är snart över")
+
+    def test_a_label_inside_a_text_section_stays_in_the_text(self):
+        message = _make_msg_data()["envelope"]["dataMessage"]["message"]
+        fields = parse_fors_report(message.replace("FI är övermäktig", "FI är övermäktig\nTill: gränsen"))
+
+        self.assertEqual(fields["till"], "TILL")
+        self.assertEqual(fields["orientering"], "FI är övermäktig\nTill: gränsen")
 
     def test_parse_fors_report_accepts_long_tnr_and_optional_slutsatser(self):
         text = (

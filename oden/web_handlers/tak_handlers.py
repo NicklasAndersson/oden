@@ -211,7 +211,7 @@ async def tak_test_handler(request: web.Request) -> web.Response:
     if not mgrs_str:
         return web.json_response({"success": False, "error": "Ange en MGRS-position"}, status=400)
 
-    from oden.pipelines.seven_s import _mgrs_to_latlon
+    from oden.pipelines.structured_report import _mgrs_to_latlon
 
     coords = _mgrs_to_latlon(mgrs_str)
     if coords is None:

@@ -13,8 +13,8 @@ import datetime as dt
 import logging
 from typing import Any
 
-from oden.pipelines.seven_s import _extract_location, is_7s_message, parse_7s_report
-from oden.pipelines.structured_report import extract_message_details
+from oden.pipelines.builtin import SevenSPipeline
+from oden.pipelines.structured_report import _extract_location, extract_message_details
 from oden.tak.bridge import get_tak_bridge
 from oden.tak.cot import Report, report_to_cot
 
@@ -35,6 +35,9 @@ class TakPublishPipeline:
         "TAK-fliken. Publicerar då 7S-rapporter med koordinater."
     )
 
+    def __init__(self) -> None:
+        self._seven_s = SevenSPipeline()
+
     async def run(self, *, msg_data: dict[str, Any], reader: Any, writer: Any) -> bool:
         del reader, writer
         self.last_warnings: list[dict[str, str]] = []
@@ -50,7 +53,7 @@ class TakPublishPipeline:
             return False  # eko-skydd: skicka inte tillbaka det vi tog emot från TAK
 
         message_text, _group, _gid, ts_ms, _att, _quote = extract_message_details(envelope)
-        if not is_7s_message(message_text):
+        if not self._seven_s.matches_message(message_text):
             self.last_reason = "Inte en 7S – bara 7S publiceras till TAK"
             return False
 
@@ -64,7 +67,7 @@ class TakPublishPipeline:
         return False
 
     async def _publish_7s(self, bridge: Any, message_text: str, ts_ms: int) -> None:
-        fields = parse_7s_report(message_text)
+        fields = self._seven_s.parse_report(message_text)
         coords = _coords_from_stalle(fields["stalle"])
         if coords is None:
             self.last_warnings.append(

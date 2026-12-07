@@ -5,11 +5,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
-from oden.pipelines.seven_s import SevenSPipeline, parse_7s_report
+from oden.pipelines.builtin import SevenSPipeline
 from oden.pipelines.structured_report import trailing_obsidian_comment
 from oden.tak.cot import cot_to_inbound
 from oden.tak.eight_s import is_8s_report, to_7s_message
 from oden.tak.listener import build_envelope
+
+parse_7s_report = SevenSPipeline().parse_report
 
 _FIX = Path(__file__).parent / "fixtures" / "tak"
 

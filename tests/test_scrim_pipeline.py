@@ -7,7 +7,9 @@ from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
 from oden import config as cfg
-from oden.pipelines.scrim import ScrimPipeline, parse_scrim_report
+from oden.pipelines.builtin import ScrimPipeline
+
+parse_scrim_report = ScrimPipeline().parse_report
 
 _TIMESTAMP = int(datetime.datetime(2026, 9, 15, 20, 9, 11, tzinfo=cfg.TIMEZONE).timestamp() * 1000)
 _SERVER_RECEIVED = int(datetime.datetime(2026, 9, 15, 20, 9, 15, tzinfo=cfg.TIMEZONE).timestamp() * 1000)

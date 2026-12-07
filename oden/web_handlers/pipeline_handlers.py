@@ -23,10 +23,8 @@ from oden.pipeline_settings import (
     normalize_generic_template_settings,
     normalize_pipeline_settings,
 )
-from oden.pipelines.fors import ForsPipeline
+from oden.pipelines.builtin import ForsPipeline, ScrimPipeline, SevenSPipeline
 from oden.pipelines.pedars import PedarsPipeline
-from oden.pipelines.scrim import ScrimPipeline
-from oden.pipelines.seven_s import SevenSPipeline
 from oden.web_handlers._helpers import handle_errors, parse_json_body
 
 logger = logging.getLogger(__name__)
